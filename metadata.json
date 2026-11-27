@@ -1,0 +1,6 @@
+{
+  "name": "看谁画的牛逼！！！",
+  "description": "一款充满创意的多人在线联机画画对抗游戏。通过房间号与好友联机，限时灵魂创作，匿名画廊投票打分，争夺镇馆之宝！",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

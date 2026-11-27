@@ -1,0 +1,185 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: "ZCOOL KuaiLe", "Noto Sans SC", system-ui, sans-serif;
+    --font-sans: "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+    --desk-wood: #D59B5E;
+    --desk-wood-deep: #BC8043;
+    --paper-sheet: #FBF8F0;
+    --paper-edge: #E9E2D0;
+    --ink-charcoal: #37322D;
+    --ink-muted: #766B5E;
+    --sticky-sky: #2EB5FF;
+    --sticky-sky-hover: #1CA3EE;
+    --notebook-blue: #4E86E4;
+    --ribbon-cyan: #C9EEFF;
+    --coral-tag: #F0656C;
+    --sunny-gold: #FFD43B;
+    --mint-green: #22C55E;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--desk-wood);
+    color: var(--ink-charcoal);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Warm sunlit wooden studio desk base gradient */
+.wood-desk-bg {
+  background-color: #D79E61;
+  background-image:
+    radial-gradient(ellipse at 50% 25%, rgba(255, 244, 214, 0.34) 0%, rgba(215, 158, 97, 0) 68%),
+    repeating-linear-gradient(
+      180deg,
+      rgba(148, 92, 38, 0.08) 0px,
+      rgba(148, 92, 38, 0.08) 2px,
+      transparent 2px,
+      transparent 108px
+    );
+}
+
+/* Main cream drawing paper sheet with natural depth shadow */
+.paper-sheet {
+  background-color: #FBF8F0;
+  color: #37322D;
+  box-shadow:
+    0 14px 32px rgba(96, 56, 18, 0.24),
+    0 3px 8px rgba(96, 56, 18, 0.14);
+}
+
+/* Bright stationery tray surface */
+.stationery-panel {
+  background-color: #FBF8F0;
+  color: #37322D;
+  border: 2px solid #E5DBC7;
+  box-shadow: 0 8px 20px rgba(96, 56, 18, 0.16);
+}
+
+/* Tactile sticky-note button with crisp hover lift */
+.sticky-btn {
+  box-shadow: 0 8px 18px rgba(40, 74, 118, 0.24);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms ease;
+}
+
+.sticky-btn:hover:not(:disabled) {
+  transform: translateY(-3px) scale(1.015);
+  box-shadow: 0 12px 24px rgba(40, 74, 118, 0.3);
+}
+
+.sticky-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+  box-shadow: 0 4px 10px rgba(40, 74, 118, 0.22);
+}
+
+/* Soft playful push button */
+.playful-btn {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms ease;
+}
+
+.playful-btn:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+}
+
+.playful-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Hardcover cobalt notebook card matching reference left/right books */
+.notebook-card {
+  background: linear-gradient(180deg, #568FEA 0%, #467DDA 100%);
+  color: #FFFFFF;
+  box-shadow:
+    0 10px 22px rgba(72, 42, 12, 0.28),
+    inset 0 2px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.notebook-card:hover:not(:disabled) {
+  transform: translateY(-4px) rotate(-0.6deg);
+  box-shadow:
+    0 15px 28px rgba(72, 42, 12, 0.34),
+    inset 0 2px 0 rgba(255, 255, 255, 0.32);
+}
+
+/* Translucent masking tape strip */
+.masking-tape {
+  background: linear-gradient(
+    180deg,
+    rgba(247, 232, 198, 0.84) 0%,
+    rgba(242, 223, 180, 0.72) 100%
+  );
+  box-shadow: 0 1px 3px rgba(100, 68, 28, 0.14);
+}
+
+/* Floating live gallery reaction animation */
+@keyframes floatReaction {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.75) rotate(-4deg);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0px) scale(1.06) rotate(2deg);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(-95px) scale(1) rotate(-1deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-140px) scale(0.92) rotate(3deg);
+  }
+}
+
+.animate-reaction {
+  animation: floatReaction 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes stampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(1.25) rotate(-4deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.98) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-stamp {
+  animation: stampSlam 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-reaction,
+  .animate-stamp {
+    animation: none;
+  }
+  .sticky-btn,
+  .playful-btn,
+  .notebook-card {
+    transition: none;
+  }
+}
