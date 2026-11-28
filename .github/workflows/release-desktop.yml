@@ -39,13 +39,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          
 
       - name: Install project dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps
 
       - name: Install Electron packaging tools
-        run: npm install --no-save electron electron-builder
+        run: npm install -D --legacy-peer-deps electron electron-builder
 
       - name: Set build version
         shell: bash
@@ -99,6 +98,7 @@ jobs:
       - name: Attach installers to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          fail_on_unmatched_files: true
           files: |
             release-assets/*.exe
             release-assets/*.dmg
