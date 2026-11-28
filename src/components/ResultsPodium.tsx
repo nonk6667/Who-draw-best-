@@ -1,3 +1,4 @@
+import { artworkFileExtension } from '../game/artworkExport';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Download, RotateCcw, Home, Trophy, Star } from 'lucide-react';
 import { StudioDeskBackdrop } from './StudioDeskBackdrop';
@@ -53,7 +54,7 @@ export function ResultsPodium({
     soundFx.playClick();
     const a = document.createElement('a');
     a.href = dataUrl;
-    a.download = filename;
+    a.download = filename.replace(/\.png$/, '.' + artworkFileExtension(dataUrl));
     a.click();
   };
 

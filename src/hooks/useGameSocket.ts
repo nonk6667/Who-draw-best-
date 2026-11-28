@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { io, type Socket } from 'socket.io-client';
+import { io } from 'socket.io-client';
+import { SteamP2PTransport } from '../game/steamP2PTransport';
+import type { RoomAction, RoomActions, RoomReply } from '../shared/hostRoomEngine';
 import type {
   AvatarId,
   PublicRoomSummary,
@@ -19,16 +21,67 @@ function getOrCreatePlayerId(): string {
   return fresh;
 }
 
+interface GameChannel {
+  emit(event: RoomAction, ...args: unknown[]): void;
+}
+
 export function useGameSocket() {
-  const [playerId] = useState<string>(() => getOrCreatePlayerId());
+  const desktop = getDesktopBridge();
+  const steamMode = desktop?.steamEnabled === true && Boolean(desktop.p2p && desktop.steamId);
+  const [playerId] = useState<string>(() => steamMode ? desktop!.steamId! : getOrCreatePlayerId());
   const [connected, setConnected] = useState(false);
   const [room, setRoom] = useState<RoomState | null>(null);
   const [publicRooms, setPublicRooms] = useState<PublicRoomSummary[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reactions, setReactions] = useState<ReactionStampEvent[]>([]);
-  const socketRef = useRef<Socket | null>(null);
+  const socketRef = useRef<GameChannel | null>(null);
+  const steamRef = useRef<SteamP2PTransport | null>(null);
+
+  const applyRoom = useCallback((nextRoom: RoomState | null) => {
+    setRoom(nextRoom);
+    if (!nextRoom) setReactions([]);
+  }, []);
+
+  const showReaction = useCallback((evt: ReactionStampEvent) => {
+    soundFx.playReactionPop();
+    setReactions(prev => [...prev.slice(-14), evt]);
+    window.setTimeout(() => setReactions(prev => prev.filter(item => item.id !== evt.id)), 2500);
+  }, []);
 
   useEffect(() => {
+    if (steamMode && desktop?.p2p) {
+      const steam = new SteamP2PTransport(desktop.p2p, playerId, {
+        connected: setConnected, rooms: setPublicRooms, room: applyRoom, reaction: showReaction, error: setErrorMessage,
+      }, () => ({
+        playerId,
+        name: window.localStorage.getItem('niubi_nickname') || desktop.steamName || '灵魂画师',
+        avatar: (window.localStorage.getItem('niubi_avatar') || 'ink-cat') as AvatarId,
+      }));
+      steamRef.current = steam;
+      socketRef.current = {
+        emit(event, ...args) {
+          const last = args.at(-1);
+          const ack = typeof last === 'function' ? last as (reply: RoomReply) => void : undefined;
+          const payload = typeof args[0] === 'function' ? undefined : args[0];
+          void steam.request(event, payload as RoomActions[RoomAction]).then(reply => {
+            // Steam delivers room state through events, including the joiner's local clock.
+            if (ack) ack({ ok: reply.ok, error: reply.error });
+            else if (!reply.ok && event === 'game:submitDrawing') setErrorMessage(reply.error ?? '交卷失败，请重试');
+          }).catch(() => {
+            if (ack) ack({ ok: false, error: 'Steam 联机操作失败，请重试' });
+            else if (event === 'game:submitDrawing') setErrorMessage('交卷失败，请重试');
+          });
+        },
+      };
+      // Let StrictMode tear down its development-only probe before taking a queued invite.
+      queueMicrotask(() => { if (steamRef.current === steam) steam.start(); });
+      return () => {
+        steam.dispose();
+        steamRef.current = null;
+        socketRef.current = null;
+      };
+    }
+
     const serverUrl = resolveSocketServerUrl({
       runtimeUrl: getDesktopBridge()?.serverUrl,
       envUrl: import.meta.env.VITE_SERVER_URL,
@@ -52,23 +105,14 @@ export function useGameSocket() {
       setPublicRooms(list);
     });
 
-    socket.on('room:state', (nextRoom: RoomState) => {
-      setRoom(nextRoom);
-    });
-
-    socket.on('game:reaction', (evt: ReactionStampEvent) => {
-      soundFx.playReactionPop();
-      setReactions((prev) => [...prev.slice(-14), evt]);
-      window.setTimeout(() => {
-        setReactions((prev) => prev.filter((item) => item.id !== evt.id));
-      }, 2500);
-    });
+    socket.on('room:state', applyRoom);
+    socket.on('game:reaction', showReaction);
 
     return () => {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, []);
+  }, [steamMode, desktop, playerId, applyRoom, showReaction]);
 
   const clearError = useCallback(() => setErrorMessage(null), []);
 
@@ -180,10 +224,25 @@ export function useGameSocket() {
   }, []);
 
   const syncDraft = useCallback((dataUrl: string | undefined, strokeCount: number) => {
-    socketRef.current?.emit('game:draftSync', { dataUrl, strokeCount });
+    if (steamRef.current) void steamRef.current.syncDraft(dataUrl, strokeCount);
+    else socketRef.current?.emit('game:draftSync', { dataUrl, strokeCount });
+  }, []);
+
+  const finalizeDraft = useCallback((dataUrl: string, strokeCount: number) => {
+    if (steamRef.current) void steamRef.current.syncDraft(dataUrl, strokeCount, true);
+    else syncDraft(dataUrl, strokeCount);
+  }, [syncDraft]);
+
+  const inviteFriends = useCallback(async () => {
+    try {
+      if (!await steamRef.current?.inviteFriends()) setErrorMessage('无法打开 Steam 邀请，请确认 Steam 覆层已启用');
+    } catch {
+      setErrorMessage('无法打开 Steam 邀请，请确认 Steam 覆层已启用');
+    }
   }, []);
 
   const submitDrawing = useCallback((dataUrl: string, strokeCount: number) => {
+    setErrorMessage(null);
     soundFx.playSubmitStamp();
     socketRef.current?.emit('game:submitDrawing', { dataUrl, strokeCount });
   }, []);
@@ -222,6 +281,9 @@ export function useGameSocket() {
 
   return {
     playerId,
+    steamMode,
+    inviteFriends,
+    finalizeDraft,
     connected,
     room,
     publicRooms,

@@ -1,3 +1,31 @@
+import type { PublicRoomSummary } from '../shared/types';
+
+export interface SteamMembership {
+  lobbyId: string | null;
+  ownerId?: string | null;
+  members: string[];
+}
+
+export type SteamNotice =
+  | ({ kind: 'membership' } & SteamMembership)
+  | { kind: 'packet'; lobbyId: string; steamId: string; bytes: Uint8Array }
+  | { kind: 'peerFailed'; lobbyId: string; steamId: string }
+  | { kind: 'invite'; lobbyId: string }
+  | { kind: 'status'; online: boolean };
+
+export interface SteamP2PBridge {
+  createLobby(): Promise<SteamMembership & { lobbyId: string; data: Record<string, string> }>;
+  joinLobby(lobbyId: string): Promise<SteamMembership & { lobbyId: string; data: Record<string, string> }>;
+  leaveLobby(): Promise<void>;
+  getLobbyMembers(): Promise<SteamMembership>;
+  searchLobbies(roomCode?: string): Promise<Array<PublicRoomSummary & { lobbyId: string }>>;
+  updateLobbyData(data: Record<string, string>): Promise<boolean>;
+  inviteFriends(lobbyId: string): Promise<boolean>;
+  takeInvite(): Promise<string | undefined>;
+  sendP2PPacket(steamId: string, bytes: Uint8Array, reliable: boolean): Promise<boolean>;
+  subscribe(listener: (notice: SteamNotice) => void): () => void;
+}
+
 export type DesktopPlatform = 'macos' | 'windows' | 'linux' | 'web';
 
 export interface SteamDesktopBridge {
@@ -6,6 +34,8 @@ export interface SteamDesktopBridge {
   serverUrl?: string;
   steamName?: string;
   steamEnabled?: boolean;
+  steamId?: string;
+  p2p?: SteamP2PBridge;
   toggleFullscreen?: () => Promise<void>;
   quitApp?: () => void;
 }

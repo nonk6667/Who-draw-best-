@@ -150,6 +150,7 @@ export default function App() {
           initialAvatar={profile.avatar}
           initialRoomCode={urlParams.roomCode}
           connected={socket.connected}
+          steamMode={socket.steamMode}
           publicRooms={socket.publicRooms}
           errorMessage={socket.errorMessage}
           muted={muted}
@@ -172,6 +173,7 @@ export default function App() {
           onUpdateSettings={socket.updateSettings}
           onSendChat={socket.sendChat}
           onStartGame={socket.startGame}
+          onInviteFriends={socket.steamMode ? socket.inviteFriends : undefined}
         />
       )}
 
@@ -185,6 +187,8 @@ export default function App() {
           onToggleMute={handleToggleMute}
           onOpenPause={() => setPaused(true)}
           onSyncDraft={socket.syncDraft}
+          onFinalizeDraft={socket.finalizeDraft}
+          errorMessage={socket.errorMessage}
           onSubmitDrawing={socket.submitDrawing}
           onProceedToVoting={socket.proceedToVoting}
           registerDownloadHandler={(fn) => {

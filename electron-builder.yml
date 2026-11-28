@@ -10,7 +10,15 @@ files:
   - electron/**/*
   - package.json
   - "!node_modules/**/*"
+  - "node_modules/steamworks.js/**/*"
+  - "node_modules/koffi/**/*"
+  - "node_modules/@koromix/koffi-*/**/*"
+  - "!**/steam_appid.txt"
 asar: true
+asarUnpack:
+  - "**/steamworks.js/**/*"
+  - "**/koffi/**/*"
+  - "**/@koromix/koffi-*/**/*"
 
 win:
   target:
@@ -31,6 +39,8 @@ mac:
   category: public.app-category.games
   hardenedRuntime: true
   gatekeeperAssess: false
+  singleArchFiles: "**/@koromix/koffi-darwin-*/**/*"
+  x64ArchFiles: "**/{steamworksjs.darwin-*.node,@koromix/koffi-darwin-*/**/*.node}"
   target:
     - target: dmg
       arch:

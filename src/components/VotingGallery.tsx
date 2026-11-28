@@ -1,3 +1,4 @@
+import { artworkFileExtension } from '../game/artworkExport';
 import { useEffect, useState } from 'react';
 import { Download, Star, Volume2, VolumeX } from 'lucide-react';
 import { StudioDeskBackdrop } from './StudioDeskBackdrop';
@@ -58,7 +59,7 @@ export function VotingGallery({
     soundFx.playClick();
     const link = document.createElement('a');
     link.href = currentDrawing.dataUrl;
-    link.download = `灵魂画作-第${room.currentRound}轮-${room.showcaseIndex + 1}.png`;
+    link.download = `灵魂画作-第${room.currentRound}轮-${room.showcaseIndex + 1}.${artworkFileExtension(currentDrawing.dataUrl)}`;
     link.click();
   };
 

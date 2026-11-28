@@ -148,3 +148,9 @@ export function triggerLocalImageDownload(dataUrl: string, filename: string): vo
   link.click();
   document.body.removeChild(link);
 }
+
+export function artworkFileExtension(dataUrl: string): 'png' | 'webp' | 'jpg' {
+  if (dataUrl.startsWith('data:image/webp;')) return 'webp';
+  if (dataUrl.startsWith('data:image/jpeg;')) return 'jpg';
+  return 'png';
+}

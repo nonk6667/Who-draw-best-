@@ -51,6 +51,8 @@ interface DrawingStudioProps {
   onToggleMute: () => void;
   onOpenPause: () => void;
   onSyncDraft: (dataUrl: string | undefined, strokeCount: number) => void;
+  onFinalizeDraft: (dataUrl: string, strokeCount: number) => void;
+  errorMessage?: string | null;
   onSubmitDrawing: (dataUrl: string, strokeCount: number) => void;
   onProceedToVoting?: () => void;
   registerDownloadHandler?: (fn: (() => void) | null) => void;
@@ -82,6 +84,8 @@ export function DrawingStudio({
   onToggleMute,
   onOpenPause,
   onSyncDraft,
+  onFinalizeDraft,
+  errorMessage,
   onSubmitDrawing,
   onProceedToVoting,
   registerDownloadHandler,
@@ -126,7 +130,7 @@ export function DrawingStudio({
           const strokes = handle.getStrokeCount();
           if (snap) {
             setFinalSnapshotUrl(snap);
-            onSyncDraft(snap, strokes);
+            onFinalizeDraft(snap, strokes);
           }
         }
       }
@@ -139,7 +143,7 @@ export function DrawingStudio({
     updateTimer();
     const id = window.setInterval(updateTimer, 200);
     return () => window.clearInterval(id);
-  }, [room.phaseEndsAt, hasSubmitted, onSyncDraft]);
+  }, [room.phaseEndsAt, hasSubmitted, onFinalizeDraft]);
 
   useEffect(() => {
     if (hasSubmitted || isTimeUp) return;
@@ -154,11 +158,11 @@ export function DrawingStudio({
     return () => window.clearInterval(id);
   }, [hasSubmitted, isTimeUp, onSyncDraft]);
 
-  const resolvedArtworkUrl = mySubmission?.dataUrl || finalSnapshotUrl;
+  const resolvedArtworkUrl = finalSnapshotUrl || mySubmission?.dataUrl;
 
   const handleSaveTrophyLocal = useCallback(async () => {
     const rawUrl =
-      mySubmission?.dataUrl || finalSnapshotUrl || canvasRef.current?.exportImage() || '';
+      finalSnapshotUrl || mySubmission?.dataUrl || canvasRef.current?.exportImage() || '';
     if (!rawUrl || savingTrophy) return;
 
     setSavingTrophy(true);
@@ -270,6 +274,11 @@ export function DrawingStudio({
 
   return (
     <div className="h-screen w-full wood-desk-bg text-[#37322D] flex flex-col overflow-hidden">
+      {errorMessage && (
+        <p role="alert" className="fixed top-3 left-1/2 -translate-x-1/2 z-40 bg-white text-[#B42318] px-4 py-2 rounded-xl shadow-md text-sm">
+          {errorMessage}
+        </p>
+      )}
       {/* Top Bright Cream Stationery HUD Strip */}
       <header className="shrink-0 bg-[#FBF8F0] border-b-2 border-[#E2D6BE] px-3 md:px-6 py-2.5 shadow-sm">
         <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3">

@@ -4,33 +4,55 @@
  */
 const { app, BrowserWindow, ipcMain, Menu, shell } = require('electron');
 const path = require('node:path');
+const fs = require('node:fs');
+const { createSteamP2P, launchLobby, STEAM_CHANNEL } = require('./steamP2P.cjs');
 
 // Prevent Chromium throttling and improve Canvas2D smoothness on Steam Overlay
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 
-let steamClient = null;
+let steamP2P = null;
 let steamPersonaName = '';
+let mainWindow = null;
+
+function steamAppId() {
+  let testId;
+  try {
+    testId = fs.readFileSync(path.join(path.dirname(process.execPath), 'steam_appid.txt'), 'utf8').trim();
+  } catch {
+    // Shipped Steam depots launch under Steam without an app ID text file.
+  }
+  const value = process.env.STEAM_APP_ID || require('../package.json').steamAppId
+    || process.env.SteamAppId || testId || (!app.isPackaged ? '480' : undefined);
+  const id = Number(value);
+  return Number.isInteger(id) && id > 0 && id <= 0xffffffff ? id : undefined;
+}
 
 function initOptionalSteamworks() {
+  const appId = steamAppId();
+  if (!appId || process.env.DISABLE_STEAM === '1') return;
   try {
-    // Optional: install `steamworks.js` locally when packaging for Steam
-    // eslint-disable-next-line global-require
     const steamworks = require('steamworks.js');
-    const appId = Number(process.env.STEAM_APP_ID) || 480; // 480 = Spacewar test AppID
-    steamClient = steamworks.init(appId);
-    if (steamClient?.localplayer?.getName) {
-      steamPersonaName = steamClient.localplayer.getName() || '';
-    }
-    if (typeof steamworks.electronEnableSteamOverlay === 'function') {
-      steamworks.electronEnableSteamOverlay();
-    }
-  } catch {
-    // Gracefully continue without Steamworks during local testing
-    steamClient = null;
+    const client = steamworks.init(appId);
+    steamP2P = createSteamP2P(client, steamworks.SteamCallback, event => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(STEAM_CHANNEL, event);
+    });
+    steamPersonaName = client.localplayer.getName();
+    steamworks.electronEnableSteamOverlay();
+    steamP2P.rememberInvite(launchLobby(process.argv) ?? steamP2P.getLaunchLobby());
+  } catch (error) {
+    steamP2P?.close();
+    steamP2P = null;
+    console.warn('Steam unavailable, using local Socket.IO mode:', error.message);
   }
 }
 
-let mainWindow = null;
+const ownsInstance = app.requestSingleInstanceLock();
+if (!ownsInstance) app.quit();
+app.on('second-instance', (_event, argv) => {
+  steamP2P?.rememberInvite(launchLobby(argv));
+  if (mainWindow?.isMinimized()) mainWindow.restore();
+  mainWindow?.focus();
+});
 
 function createMainWindow() {
   mainWindow = new BrowserWindow({
@@ -47,6 +69,7 @@ function createMainWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      backgroundThrottling: false,
       devTools: !app.isPackaged,
     },
   });
@@ -86,6 +109,7 @@ function createMainWindow() {
 
   mainWindow.on('closed', () => {
     mainWindow = null;
+    steamP2P?.invoke('leaveLobby');
   });
 }
 
@@ -104,12 +128,25 @@ ipcMain.on('desktop:get-bootstrap-sync', (event) => {
     platform: process.platform,
     serverUrl: process.env.VITE_SERVER_URL || '',
     steamName: steamPersonaName,
-    steamEnabled: Boolean(steamClient),
+    steamEnabled: Boolean(steamP2P),
+    steamId: steamP2P?.localId,
   };
 });
 
+ipcMain.handle('steam:p2p', (event, action, ...args) => {
+  if (!steamP2P || !mainWindow || event.sender !== mainWindow.webContents ||
+      event.senderFrame !== mainWindow.webContents.mainFrame) throw new Error('Steam P2P unavailable');
+  return steamP2P.invoke(action, ...args);
+});
+
+app.on('before-quit', () => {
+  steamP2P?.close();
+  steamP2P = null;
+});
+
+if (ownsInstance) initOptionalSteamworks();
 app.whenReady().then(() => {
-  initOptionalSteamworks();
+  if (!ownsInstance) return;
   createMainWindow();
 
   app.on('activate', () => {

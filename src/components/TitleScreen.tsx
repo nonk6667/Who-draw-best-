@@ -34,6 +34,7 @@ interface TitleScreenProps {
   initialAvatar: AvatarId;
   initialRoomCode: string;
   connected: boolean;
+  steamMode?: boolean;
   publicRooms: PublicRoomSummary[];
   errorMessage: string | null;
   muted: boolean;
@@ -48,6 +49,7 @@ export function TitleScreen({
   initialAvatar,
   initialRoomCode,
   connected,
+  steamMode,
   publicRooms,
   errorMessage,
   muted,
@@ -443,7 +445,9 @@ export function TitleScreen({
       <footer className="relative z-10 px-6 pb-3 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-[#5C3A16]">
         <p>Enter 快速创建房间 · M 静音切换 · 好友输入 4 位房间号即可同屏开画</p>
         <p className="font-mono-num">
-          {connected ? '联机服务器已就绪' : '正在连接联机服务器...'}
+          {steamMode
+            ? (connected ? 'Steam 联机已就绪' : '正在连接 Steam…')
+            : (connected ? '联机服务器已就绪' : '正在连接联机服务器...')}
         </p>
       </footer>
 

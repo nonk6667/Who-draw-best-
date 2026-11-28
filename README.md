@@ -22,18 +22,11 @@ npm run dev
 
 启动后浏览器访问 `http://localhost:3000` 即可开始游玩。
 
-## 自动打包 macOS & Windows 安装包（GitHub Actions）
+## Steam P2P 与桌面发布
 
-本仓库已内置 `.github/workflows/release-desktop.yml` 工作流，推送到 GitHub 后可免费自动编译双端安装包，无需自己同时准备 Mac 和 Windows 电脑：
+Steam Windows x64 版使用玩家托管。房主运行对局规则，Steam 提供大厅、好友邀请和网络中继。网页本地开发继续运行 `npm run dev`，使用 Socket.IO。
 
-1. （可选）在你的联机服务器部署 `server.ts`（如 Render / Railway / Fly.io 等免费或低配 Node 服务），然后在 GitHub 仓库的 **Settings → Secrets and variables → Actions → Variables** 中新增 `VITE_SERVER_URL` 指向你的服务器地址。
-2. 推送版本标签触发自动构建并发布到 **Releases**：
-   ```bash
-   git tag v1.0.0
-   git push origin v1.0.0
-   ```
-   或者在 GitHub 仓库页面点击 **Actions → Build Desktop Releases (Windows & macOS) → Run workflow** 手动触发。
-3. 构建完成后，在 GitHub **Releases** 页面即可获取 `.dmg`（macOS）与 `.exe`（Windows）直链，可直接放到个人网站（如 `nonk.win`）供大家下载。
+SteamPipe 打包、测试 AppID 480 双机验收与正式上传步骤见 [Steam P2P 发布指南](./STEAM_RELEASE.md)。GitHub Actions 也会生成普通 macOS 和 Windows 安装包。这些安装包可通过指定 Steam AppID 选择 Steam 模式，或连接配置好的 Socket.IO 后端。
 
 ## 开源协议
 

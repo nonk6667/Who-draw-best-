@@ -9,5 +9,5 @@ public/assets/aistudio/
 *.log
 .env*
 !.env.example
-
-
+steam_appid.txt
+steam/output/

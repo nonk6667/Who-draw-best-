@@ -45,6 +45,7 @@ interface LobbyScreenProps {
   onUpdateSettings: (patch: Partial<RoomSettings>) => void;
   onSendChat: (text: string) => void;
   onStartGame: () => void;
+  onInviteFriends?: () => Promise<void>;
 }
 
 const DURATION_OPTIONS = [45, 60, 90, 120];
@@ -61,6 +62,7 @@ export function LobbyScreen({
   onUpdateSettings,
   onSendChat,
   onStartGame,
+  onInviteFriends,
 }: LobbyScreenProps) {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -175,7 +177,7 @@ export function LobbyScreen({
 
             <button
               type="button"
-              onClick={() => void copyInviteLink()}
+              onClick={() => void (onInviteFriends ? onInviteFriends() : copyInviteLink())}
               className="playful-btn bg-[#4E86E4] hover:bg-[#3F78D8] text-white px-4 py-2.5 rounded-xl shadow-md text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
             >
               {copiedLink ? (
@@ -183,7 +185,7 @@ export function LobbyScreen({
               ) : (
                 <Link2 className="w-4 h-4 text-[#CBEFFF]" />
               )}
-              <span>{copiedLink ? '邀请链接已复制' : '复制好友邀请链接'}</span>
+              <span>{onInviteFriends ? '邀请 Steam 好友' : copiedLink ? '邀请链接已复制' : '复制好友邀请链接'}</span>
             </button>
 
             <button

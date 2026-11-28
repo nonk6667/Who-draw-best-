@@ -1,0 +1,12 @@
+"AppBuild"
+{
+  // Replace the placeholders with IDs from the Steamworks app.
+  "AppID" "APP_ID"
+  "Desc" "Who Draws Best?! Windows x64"
+  "BuildOutput" "output"
+  "ContentRoot" "../release/steam/win-unpacked"
+  "Depots"
+  {
+    "WINDOWS_DEPOT_ID" "depot_win.vdf"
+  }
+}

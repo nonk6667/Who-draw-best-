@@ -10,6 +10,10 @@ on:
         description: '在线联机服务器地址 (VITE_SERVER_URL，例如 https://your-server.onrender.com)'
         required: false
         default: ''
+      steam_app_id:
+        description: 'Steam AppID for Windows depot (leave blank to use repository STEAM_APP_ID or test AppID 480)'
+        required: false
+        default: ''
       app_version:
         description: '安装包版本号 (例如 1.0.0)'
         required: false
@@ -40,21 +44,32 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install project dependencies
-        run: npm install --legacy-peer-deps
+      - name: Install project and desktop packaging dependencies
+        run: npm ci
 
-      - name: Install Electron packaging tools
-        run: npm install -D --legacy-peer-deps electron electron-builder
-
-      - name: Set build version
+      - name: Install second macOS architecture for Koffi
+        if: matrix.platform == 'mac'
         shell: bash
         run: |
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
-          else
-            VERSION="${{ github.event.inputs.app_version || '1.0.0' }}"
+          if [[ "$(node -p 'process.arch')" == "arm64" ]]; then OTHER=x64; else OTHER=arm64; fi
+          KOFFI_VERSION="$(node -p 'require("./node_modules/koffi/package.json").version')"
+          DIR="node_modules/@koromix/koffi-darwin-$OTHER"
+          TARBALL="$(npm pack "@koromix/koffi-darwin-$OTHER@$KOFFI_VERSION" --pack-destination "$RUNNER_TEMP" --silent)"
+          mkdir -p "$DIR"
+          tar -xzf "$RUNNER_TEMP/$TARBALL" --strip-components=1 -C "$DIR"
+
+      - name: Validate code and run tests
+        run: npm run check
+
+      - name: Set build version
+        env:
+          APP_VERSION: ${{ inputs.app_version || '1.0.0' }}
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            APP_VERSION="${GITHUB_REF_NAME#v}"
           fi
-          node -e "const fs=require('fs'); const pkg=JSON.parse(fs.readFileSync('package.json','utf8')); pkg.version=process.argv[1]; fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));" "$VERSION"
+          npm version "$APP_VERSION" --no-git-tag-version --allow-same-version
 
       - name: Build web assets for desktop
         env:
@@ -72,6 +87,21 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
         run: npx electron-builder --mac --universal --publish never
+
+      - name: Build Windows x64 SteamPipe depot
+        if: matrix.platform == 'win'
+        env:
+          STEAM_APP_ID: ${{ inputs.steam_app_id || vars.STEAM_APP_ID || '480' }}
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: npm run package:steam
+
+      - name: Upload Windows x64 SteamPipe depot
+        if: matrix.platform == 'win'
+        uses: actions/upload-artifact@v4
+        with:
+          name: steam-windows-x64-depot
+          path: release/steam/win-unpacked/
+          if-no-files-found: error
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -93,6 +123,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: release-assets
+          pattern: desktop-*
           merge-multiple: true
 
       - name: Attach installers to GitHub Release
